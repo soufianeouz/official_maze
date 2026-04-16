@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mazegen-1.0.0-jews"
+version = "1.0.0"
+description = "A-Maze-ing maze generation package (single-file reusable module: mazegen)."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "jews" }]
+keywords = ["maze", "generation", "solver", "1337"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+]
+
+[tool.setuptools]
+packages = ["mazegen"]
+
+[project.scripts]
+a-maze-ing = "a_maze_ing:main"
