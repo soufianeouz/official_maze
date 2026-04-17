@@ -76,10 +76,11 @@ def _carve_maze(
     height: int,
 ) -> None:
     """Iterative DFS wall-carving starting from start_pos."""
+    # if seed is not None:
+        # random.seed(seed)
     x, y = start_pos
     visited[y][x] = True
     stack: list[tuple[int, int]] = [(x, y)]
-
     while stack:
         curr_x, curr_y = stack[-1]
         neighbors = _get_unvisited_neighbors(

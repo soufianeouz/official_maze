@@ -1,17 +1,11 @@
-.PHONY: install run debug clean lint
-
-install:
-	pip install -e .
-
 run:
 	python3 a_maze_ing.py config.txt
 
-build:
-	pip install build
-	python3 -m build
+install:
+	pip install -r requirements.txt
 
 debug:
-	python3 -v a_maze_ing.py config.txt
+	python3 -m pdb a_maze_ing.py config.txt
 
 clean:
 	rm -rf build/ dist/ *.egg-info/ mazegen/*.egg-info/
@@ -20,9 +14,10 @@ clean:
 	rm -f maze_output.txt
 
 lint:
-	flake8 mazegen/ft_config_parser.py mazegen/ft_generator.py \
-		mazegen/ft_solver.py mazegen/ft_colors.py \
-		mazegen/ft_visualizer.py a_maze_ing.py
-	mypy --strict mazegen/ft_config_parser.py mazegen/ft_generator.py \
-		mazegen/ft_solver.py mazegen/ft_colors.py \
-		mazegen/ft_visualizer.py a_maze_ing.py
+	flake8 . && mypy . --warn-return-any \
+	--warn-unused-ignores \
+	--ignore-missing-imports \
+	--disallow-untyped-defs \
+	--check-untyped-defs
+
+.PHONY: install run debug clean lint

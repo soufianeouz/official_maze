@@ -1,6 +1,13 @@
-WIDTH=25
-HEIGHT=25
+WIDTH=9
+HEIGHT=7
 ENTRY=0,0
-EXIT=1,1
+EXIT=0,5
 OUTPUT_FILE=maze_output.txt
 PERFECT=True
+SEED=42
+
+
+
+
+
+                
