@@ -28,6 +28,8 @@ def _validate_parameters(config: ConfigDict) -> None:
 
     w: int = config["WIDTH"]
     h: int = config["HEIGHT"]
+    if w < 0 or h < 0:
+        raise ValueError("WIDTH and HEIGHT can not be negative")
     for label in ("ENTRY", "EXIT"):
         x, y = config[label]
         if not (0 <= x < w and 0 <= y < h):
@@ -59,7 +61,7 @@ def parse_config_file(filepath: str) -> ConfigDict:
 
                 key = line[:equal_idx].strip()
                 val = line[equal_idx + 1:].strip()
-
+                key = key.upper()
                 if key in ("WIDTH", "HEIGHT"):
                     try:
                         config[key] = int(val)
@@ -78,13 +80,22 @@ def parse_config_file(filepath: str) -> ConfigDict:
                         )
                 elif key == "OUTPUT_FILE":
                     if not val.endswith(".txt"):
-                        raise ValueError(f"OUTPUT_FILE must be a .txt file: {val}")
-                    
+                        raise ValueError(
+                            f"OUTPUT_FILE must be a .txt file: {val}"
+                        )
+
                     if val == filepath:
                         raise ValueError(
-                            "OUTPUT_FILE cannot have the same name as the input config file"
-                            )
+                            "OUTPUT_FILE cannot have the same name as "
+                            "the input config file"
+                        )
                     config[key] = val
+
+                elif key == "SEED":
+                    try:
+                        config[key] = int(val)
+                    except ValueError:
+                        raise ValueError(f"SEED must be an integer: {val}")
     except OSError as e:
         raise OSError(f"Cannot open config file '{filepath}': {e}") from e
 

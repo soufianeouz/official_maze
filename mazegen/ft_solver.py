@@ -5,17 +5,17 @@ from collections import deque
 Grid = list[list[int]]
 
 # Wall bitmask constants (matching generator.py convention: grid[y][x])
-NORTH = 1   # y decreases
-EAST = 2    # x increases
-SOUTH = 4   # y increases
-WEST = 8    # x decreases
+NORTH = 1  # y decreases
+EAST = 2  # x increases
+SOUTH = 4  # y increases
+WEST = 8  # x decreases
 
 # Map from (dy, dx) delta to cardinal direction letter
 _DELTA_TO_DIR = {
-    (1, 0):  "S",   # dy=+1 → South
-    (-1, 0): "N",   # dy=-1 → North
-    (0, 1):  "E",   # dx=+1 → East
-    (0, -1): "W",   # dx=-1 → West
+    (1, 0): "S",  # dy=+1 → South
+    (-1, 0): "N",  # dy=-1 → North
+    (0, 1): "E",  # dx=+1 → East
+    (0, -1): "W",  # dx=-1 → West
 }
 
 
@@ -105,7 +105,7 @@ def path_to_directions(path: list[tuple[int, int]]) -> str:
         cx, cy = path[i - 1]
         nx, ny = path[i]
 
-        dx = nx - cx   # forward delta (current → next)
+        dx = nx - cx  # forward delta (current → next)
         dy = ny - cy
 
         direction = _DELTA_TO_DIR.get((dy, dx))  # dict is (dy, dx)

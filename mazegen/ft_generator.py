@@ -1,6 +1,5 @@
 import random
 
-
 Grid = list[list[int]]
 
 
@@ -74,10 +73,10 @@ def _carve_maze(
     start_pos: tuple[int, int],
     width: int,
     height: int,
+    seed: int | None
 ) -> None:
     """Iterative DFS wall-carving starting from start_pos."""
-    # if seed is not None:
-        # random.seed(seed)
+
     x, y = start_pos
     visited[y][x] = True
     stack: list[tuple[int, int]] = [(x, y)]
@@ -97,8 +96,11 @@ def _carve_maze(
 
 
 def _make_imperfect(
-        grid: Grid, width: int, height: int,
-        stamp_coords: set[tuple[int, int]]) -> None:
+    grid: Grid,
+    width: int,
+    height: int,
+    stamp_coords: set[tuple[int, int]]
+) -> None:
     if width < 3 or height < 3:
         return
 
@@ -124,6 +126,7 @@ def _make_imperfect(
             "Maze geometry too restricted."
         )
 
+
 class MazeGenerator:
     """Encapsulates maze generation using iterative DFS wall-carving."""
 
@@ -134,6 +137,7 @@ class MazeGenerator:
         entry: tuple[int, int],
         exit_: tuple[int, int],
         perfect: bool,
+        seed: int | None = None
     ) -> None:
         self.width = width
         self.height = height
@@ -141,6 +145,7 @@ class MazeGenerator:
         self.exit_ = exit_
         self.perfect = perfect
         self.grid: Grid = []
+        self.seed = seed
 
     def generate(self) -> Grid:
         """Generate and return the maze grid (grid[y][x], bitmask walls)."""
@@ -160,7 +165,9 @@ class MazeGenerator:
                 row.append(False)
             visited.append(row)
         stamp_coords = _apply_42_stamp(visited, self.width, self.height)
-        # Ensure entry/exit are not inside the blocked "42" area (otherwise maze is invalid)
+
+        # Ensure entry/exit are not inside the blocked "42" area
+        # (otherwise maze is invalid)
         ex, ey = self.entry
         if visited[ey][ex]:
             raise ValueError("Entry coordinate is blocked by the 42 stamp.")
@@ -169,7 +176,12 @@ class MazeGenerator:
         if visited[ey][ex]:
             raise ValueError("Exit coordinate is blocked by the 42 stamp.")
 
-        _carve_maze(grid, visited, self.entry, self.width, self.height)
+        if self.seed is not None:
+            random.seed(self.seed)
+
+        _carve_maze(
+            grid, visited, self.entry, self.width, self.height, self.seed
+        )
 
         if not self.perfect:
             _make_imperfect(grid, self.width, self.height, stamp_coords)

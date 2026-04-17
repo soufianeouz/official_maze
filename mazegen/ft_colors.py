@@ -2,13 +2,13 @@ _ESC = "\033["
 RESET = f"{_ESC}0m"
 
 COLORS: dict[str, str] = {
-    "red":     f"{_ESC}31m",
-    "green":   f"{_ESC}32m",
-    "yellow":  f"{_ESC}33m",
-    "blue":    f"{_ESC}34m",
+    "red": f"{_ESC}31m",
+    "green": f"{_ESC}32m",
+    "yellow": f"{_ESC}33m",
+    "blue": f"{_ESC}34m",
     "magenta": f"{_ESC}35m",
-    "cyan":    f"{_ESC}36m",
-    "white":   f"{_ESC}37m",
+    "cyan": f"{_ESC}36m",
+    "white": f"{_ESC}37m",
 }
 
 COLOR_NAMES: list[str] = list(COLORS.keys())

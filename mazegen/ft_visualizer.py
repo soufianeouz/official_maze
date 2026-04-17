@@ -30,16 +30,16 @@ def render_maze(
     lines.append(wall * (width * 2 + 1))
 
     for y in range(height):
-        row_str = wall        # West boundary
-        sub_str = wall        # South boundary row below
+        row_str = wall  # West boundary
+        sub_str = wall  # South boundary row below
 
         for x in range(width):
             val = grid[y][x]
 
             if (x, y) == entry:
-                cell_char = f"{PATH_COLOR} X{RESET}"    # entry = start = X
+                cell_char = f"{PATH_COLOR} X{RESET}"  # entry = start = X
             elif (x, y) == exit_pos:
-                cell_char = f"{PATH_COLOR} E{RESET}"    # exit = end = E
+                cell_char = f"{PATH_COLOR} E{RESET}"  # exit = end = E
             elif show_path and (x, y) in path_set:
                 cell_char = f"{PATH_COLOR}♣♣{RESET}"
             else:
@@ -87,10 +87,10 @@ def export_maze(
             row_hex += format(grid[y][x], "X")
         lines.append(row_hex)
 
-    lines.append("")                              # empty line
-    lines.append(f"{entry[0]},{entry[1]}")        # entry
-    lines.append(f"{exit_[0]},{exit_[1]}")        # exit
-    lines.append(path_dirs)                       # cardinal direction path
+    lines.append("")  # empty line
+    lines.append(f"{entry[0]},{entry[1]}")  # entry
+    lines.append(f"{exit_[0]},{exit_[1]}")  # exit
+    lines.append(path_dirs)  # cardinal direction path
 
     content = "\n".join(lines) + "\n"
 

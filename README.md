@@ -1,270 +1,253 @@
-*This project has been created as part of the 42 curriculum by wabdi, ayafit.*
+*This project has been created as part of the 42 curriculum by Selouizg, Ycherraj.*
 
 # A-Maze-ing
 
-## Abstract
-This report presents **A-Maze-ing**, a Python project focused on **procedural maze generation**, **pathfinding**, and **terminal visualization/export**. The objective is to generate a maze based on a user-defined configuration, optionally introduce loops to create *imperfect* mazes, compute a solution path using **Breadth-First Search (BFS)**, and provide both an interactive terminal experience and a reusable Python module.
-
-The repository also ships a reusable Python package named **`mazegen-walidooo3e`** (importable as `mazegen`) that can be built into standard artifacts (`.whl` and `.tar.gz`) using `python -m build`.
+A Python maze generator that reads a configuration file, generates a maze (perfect or imperfect), displays it interactively in the terminal, and exports it to a text file. The generation logic is also packaged as a reusable Python module (`mazegen`).
 
 ---
 
-## 1. Introduction
-Maze generation is a classic problem in computer science and procedural content generation. A maze can be modeled as a graph where each cell is a node and open passages are edges. Maze generation becomes the construction of a graph with desirable properties (e.g., a spanning tree for a perfect maze), while solving becomes finding a path in that graph.
+## Description
 
-This project targets:
-- A **deterministic configuration interface** (simple `KEY=VALUE` file).
-- A **maze generation algorithm** that is efficient and easy to reason about.
-- A **solver** that returns a shortest path.
-- A **rendering/export layer** for human-readable output.
-- A **reusable module** (packaged for installation with pip).
+A-Maze-ing generates grid-based mazes using an **iterative DFS wall-carving** algorithm (recursive backtracker). Each maze cell is stored as a wall bitmask. The maze optionally embeds a visible **"42" pattern** made of fully closed cells, supports a **perfect** mode (single unique path) and an **imperfect** mode (loops allowed), and always computes the shortest solution via **BFS**.
+
+The interactive terminal loop lets you regenerate, show/hide the solution path, and change wall colors — all without restarting the program.
 
 ---
 
-## 2. Project overview
-### 2.1 Deliverables
-- An interactive program: `a_maze_ing.py`
-- A reusable package: `mazegen/` (installed via distribution name `mazegen-walidooo3e`)
-- A root-level `README.md` documenting:
-  - the config format,
-  - the generation algorithm and rationale,
-  - reusability,
-  - and team/project management.
+## Instructions
 
-### 2.2 High-level workflow
-1. Parse and validate configuration file (`mazegen.config_parser`)
-2. Generate maze (`mazegen.ft_generator.MazeGenerator`)
-3. Solve maze with BFS (`mazegen.ft_solver.bfs_solve`)
-4. Render and export (`mazegen.ft_visualizer`)
-5. Provide an interactive loop (`a_maze_ing.py`)
+### Requirements
 
----
+- Python 3.10 or later
+- Dependencies listed in `requirements.txt`
 
-## 3. Configuration file specification (complete structure + format)
-The config file uses a simple format:
-- one setting per line,
-- comments supported using `#`,
-- values are parsed and validated.
+### Install dependencies
 
-### 3.1 Mandatory keys
-```text
-WIDTH=<int>
-HEIGHT=<int>
-ENTRY=<x>,<y>
-EXIT=<x>,<y>
-OUTPUT_FILE=<path>
-PERFECT=<true|false>
+```bash
+make install
+# or manually:
+pip install -r requirements.txt
 ```
 
-### 3.2 Example
+### Run
+
+```bash
+make run
+# or directly:
+python3 a_maze_ing.py config.txt
+```
+
+### Interactive controls
+
+| Key | Action |
+|-----|--------|
+| `G` | Generate a new maze |
+| `P` | Toggle solution path on/off |
+| `C` | Cycle wall color |
+| `Q` | Quit |
+
+### Debug
+
+```bash
+make debug
+```
+
+### Lint
+
+```bash
+make lint
+```
+
+### Clean
+
+```bash
+make clean
+```
+
+### Build the reusable package
+
+```bash
+pip install --upgrade build
+python -m build
+# artifacts appear in dist/
+```
+
+---
+
+## Configuration file format
+
+The program takes a single `.txt` config file as argument. One `KEY=VALUE` per line. Lines starting with `#` are comments and are ignored. Keys are **case-insensitive**.
+
+| Key | Type | Description | Example |
+|-----|------|-------------|---------|
+| `WIDTH` | int | Number of columns | `WIDTH=25` |
+| `HEIGHT` | int | Number of rows | `HEIGHT=25` |
+| `ENTRY` | x,y | Entry cell coordinates | `ENTRY=0,0` |
+| `EXIT` | x,y | Exit cell coordinates | `EXIT=24,24` |
+| `OUTPUT_FILE` | path | Output filename (must end in `.txt`) | `OUTPUT_FILE=maze_output.txt` |
+| `PERFECT` | bool | `true` = single solution path, `false` = loops allowed | `PERFECT=true` |
+| `SEED` | int | Optional. Fixes randomness for reproducible output | `SEED=42` |
+
+**Validation rules:**
+- `WIDTH` and `HEIGHT` must be positive integers.
+- `ENTRY` and `EXIT` must lie inside the maze bounds and cannot be the same cell.
+- `OUTPUT_FILE` must end in `.txt` and cannot share the same name as the config file.
+- Neither `ENTRY` nor `EXIT` may fall inside the "42" stamp area.
+- The "42" stamp requires at least 9×7. Smaller mazes skip the stamp and print a warning.
+
+**Default config file (`config.txt`):**
 ```text
 WIDTH=25
 HEIGHT=25
-ENTRY=21,24
-EXIT=0,0
+ENTRY=0,0
+EXIT=24,24
 OUTPUT_FILE=maze_output.txt
-PERFECT=false
+PERFECT=true
+SEED=42
 ```
 
-### 3.3 Validation rules (behavioral contract)
-- `WIDTH` and `HEIGHT` must be integers.
-- `ENTRY` and `EXIT` must be integer coordinates formatted as `x,y`.
-- Coordinates must satisfy:
-  - `0 <= x < WIDTH`
-  - `0 <= y < HEIGHT`
-- `ENTRY` and `EXIT` cannot be the same cell.
-- `PERFECT` must be `true` or `false`.
+---
+
+## Maze generation algorithm
+
+The generator uses **iterative DFS wall-carving** (the *recursive backtracker*):
+
+1. Pre-mark cells that form the "42" pattern as already visited.
+2. Start at `ENTRY`. Mark it visited. Push it onto a stack.
+3. While the stack is not empty:
+   - Look at the top cell.
+   - If it has unvisited neighbors, pick one at random, carve the wall between them, mark the neighbor visited, push it.
+   - Otherwise, pop the stack (backtrack).
+4. If `PERFECT=false`, a post-processing pass randomly removes additional north walls to introduce loops.
+
+### Why this algorithm?
+
+- **Simple and short** — easy to read, maintain, and reason about.
+- **O(N) time and space** — linear in the number of cells.
+- **Produces a perfect maze by construction** — the spanning-tree property comes for free.
+- **Easy to extend** — imperfect mode required only a small post-processing step.
+- **Good aesthetic output** — tends to produce long, winding corridors that look great in the terminal.
 
 ---
 
-## 4. Methodology
+## Output file format
 
-### 4.1 Maze representation (wall bitmask)
-Each maze cell is represented as an integer bitmask encoding the presence of its walls:
-- `1` = top wall
-- `2` = right wall
-- `4` = bottom wall
-- `8` = left wall
+One uppercase hexadecimal character per cell encodes closed walls as a 4-bit bitmask:
 
-A fully closed cell starts at `15` (all walls present). Carving a passage between adjacent cells subtracts the corresponding wall bit in both cells.
+| Bit | Value | Direction |
+|-----|-------|-----------|
+| 0 (LSB) | 1 | North |
+| 1 | 2 | East |
+| 2 | 4 | South |
+| 3 | 8 | West |
 
-### 4.2 Maze generation algorithm chosen
-The generator uses **iterative DFS wall-carving** (a “recursive backtracker” implemented with an explicit stack):
-- Start at `ENTRY`
-- Randomly explore unvisited neighbors
-- Remove the wall between current cell and chosen neighbor
-- Backtrack when stuck
+A set bit means the wall is **closed**. Cells are written row by row, one row per line. After a blank line, three more lines follow: entry coordinates, exit coordinates, and the shortest path as a string of `N`, `E`, `S`, `W` characters.
 
-This produces a **perfect maze** (a spanning tree) before any optional post-processing.
+```
+9F9F...
+...
 
-### 4.3 “42 stamp” constraint
-The generator reserves a centered “42” pattern by **pre-marking some cells as visited**, preventing the carving algorithm from using them. This forces a recognizable shape inside the maze.
-
-Because of that constraint:
-- the maze must be large enough for the stamp,
-- the `ENTRY` must not be inside the stamp (otherwise generation fails).
-
-### 4.4 Imperfect mazes (advanced feature)
-When `PERFECT=false`, a post-processing step removes additional random walls to create **cycles** (multiple routes).
-This makes the maze less tree-like and often more interesting to solve visually.
-
-A safety mechanism limits the number of attempts when removing walls to avoid pathological cases where the geometry becomes too constrained.
+0,0
+24,24
+SSEENNESS...
+```
 
 ---
 
-## 5. Why this algorithm
-Iterative DFS wall-carving was selected because:
-- **Simplicity:** short, maintainable implementation with clear invariants.
-- **Efficiency:** linear-time behavior on grid size for generation (`O(W*H)`).
-- **Quality of output:** tends to produce long corridors and aesthetically pleasing mazes.
-- **Natural “perfect maze” property:** produces a spanning tree without extra work.
-- **Compatibility with extensions:** allows easy addition of loops afterwards to create imperfect mazes.
+## Reusable module — `mazegen`
 
----
+The `mazegen/` directory is a standalone Python package installable via pip. It exposes the full generation, solving, rendering, and config-parsing stack. See `mazegen/README.md` for the full API reference.
 
-## 6. Solver and output
+### Install from the built artifact
 
-### 6.1 BFS solver
-The solver uses **Breadth-First Search** to compute a shortest path between `ENTRY` and `EXIT` in an unweighted grid graph.
+```bash
+pip install dist/mazegen-0.1.0-py3-none-any.whl
+# or from the tarball:
+pip install dist/mazegen-0.1.0.tar.gz
+```
 
-BFS is appropriate because:
-- all moves have the same cost,
-- it guarantees the shortest path (in number of steps),
-- it is straightforward to implement and debug.
+### Quick example
 
-### 6.2 Visualization and export
-The project supports:
-- **terminal rendering** (with optional path overlay)
-- **export to a text file** at `OUTPUT_FILE`
-
-The interactive loop (`a_maze_ing.py`) lets the user:
-- generate a new maze,
-- toggle path display,
-- change wall color,
-- quit.
-
----
-
-## 7. Reusable module (what is reusable, and how)
-This repository ships a reusable Python package under `mazegen/`.
-
-### 7.1 Reusable code (library)
-Importable symbols are exposed in `mazegen/__init__.py`. The reusable components include:
-- `MazeGenerator` (maze generation)
-- `bfs_solve` and path utilities (maze solving)
-- `parse_config_file` (config parsing + validation)
-- rendering/export utilities
-- color helpers
-
-Example:
 ```python
 from mazegen import MazeGenerator, bfs_solve, path_to_directions, render_maze
 
-gen = MazeGenerator(width=21, height=21, entry=(1, 1), exit_=(19, 19), perfect=True)
+gen = MazeGenerator(
+    width=21,
+    height=21,
+    entry=(0, 0),
+    exit_=(20, 20),
+    perfect=True,
+    seed=42,          # omit for a random maze
+)
 grid = gen.generate()
-path = bfs_solve(grid, (1, 1), (19, 19))
-print(path_to_directions(path))
-print(render_maze(grid, 21, 21, path, show_path=True, wall_color="cyan"))
+
+path = bfs_solve(grid, gen.entry, gen.exit_)
+print(path_to_directions(path))   # e.g. "SSEENESSWW..."
+
+print(render_maze(
+    grid, gen.width, gen.height,
+    path, gen.entry, gen.exit_,
+    show_path=True,
+    wall_color="cyan",
+))
 ```
 
-### 7.2 Non-reusable layer (application/UI)
-- `a_maze_ing.py` is the interactive application wrapper around the library.
-It is useful as a demo/runner but is not the “core reusable module”.
+### Grid structure
+
+`gen.grid` is a `list[list[int]]` indexed as `grid[y][x]`. Each integer is a bitmask where bit 0 = north wall, bit 1 = east wall, bit 2 = south wall, bit 3 = west wall. A set bit means the wall is closed.
 
 ---
 
-## 8. Packaging (build .whl / .tar.gz)
-This repo is buildable with standard Python tooling.
+## Team & project management
 
-### 8.1 Build (evaluation workflow)
-```bash
-python -m pip install --upgrade pip
-python -m pip install --upgrade build
-python -m build
-```
+### Roles
 
-Artifacts are created in `dist/`:
-- `mazegen-walidooo3e-<version>-py3-none-any.whl`
-- `mazegen-walidooo3e-<version>.tar.gz`
+Both team members (wabdi, ayafit) collaborated equally on all parts: planning, implementation, debugging, packaging, and documentation.
 
-### 8.2 Run after installation (optional CLI)
-If `pyproject.toml` defines the script entry point:
-```bash
-a-maze-ing config.txt
-```
+### Planning
 
----
+1. Config parsing and validation
+2. Perfect maze generation (DFS wall-carving)
+3. BFS solver
+4. Terminal renderer and file exporter
+5. Imperfect mode (loop removal)
+6. Interactive runner and pip packaging
 
-## 9. Complexity analysis
-Let `N = WIDTH * HEIGHT`.
+### How it evolved
 
-### 9.1 Generation
-- DFS generation visits each cell at most once and checks a constant number of neighbors.
-- Time complexity: **O(N)**
-- Space complexity: **O(N)** for visited + stack in the worst case.
+- The "42 stamp" constraint required pre-marking cells before carving, plus additional entry/exit placement validation and a minimum-size check.
+- The imperfect mode needed a stamp-aware wall-removal step with a safety attempt limit to avoid breaking the "42" shape.
+- The seed feature needed to be placed at the top of `generate()` to cover both the carving pass and the imperfect post-processing.
 
-### 9.2 Solving (BFS)
-- BFS explores each reachable cell once.
-- Time complexity: **O(N)**
-- Space complexity: **O(N)** for queue + predecessor map.
+### What worked well
 
-### 9.3 Imperfect-wall removal
-- Bounded by a fixed maximum attempt count (safety cap), but in typical cases proportional to `N`.
-- Practical behavior: near **O(N)**.
+- Separating the library (`mazegen/`) from the runner (`a_maze_ing.py`) kept each layer focused.
+- A strict config schema with clear error messages caught bad inputs early.
 
----
+### What could be improved
 
-## 10. Team & project management
+- Add automated unit tests (pytest) covering config parsing, generation invariants, and BFS correctness.
+- Support multiple generation algorithms (Prim's, Kruskal's) selectable via config.
+- Provide image export (PNG) in addition to terminal rendering.
 
-### 10.1 Team and roles
-- we both collaborated on planning, implementation, testing, packaging, and documentation—sharing tasks and tackling them together as a team
+### Tools used
 
-### 10.2 Anticipated plan
-1. Define config format + validation
-2. Implement perfect maze generation (DFS carving)
-3. Add BFS solver
-4. Add renderer + exporter
-5. Add imperfect option (loop creation)
-6. Add interactive runner + packaging
-
-### 10.3 How the plan evolved
-- The “42 stamp” feature introduced additional constraints:
-  - minimum maze dimensions,
-  - entry/exit placement validation,
-  - and additional failure modes that needed clear errors.
-- The imperfect mode required an attempt limit and stamp-aware checks to avoid breaking the “42” shape.
-
-### 10.4 What worked well
-- Splitting code into a package (`mazegen/`) plus a thin runner (`a_maze_ing.py`) kept responsibilities clear.
-- A strict config schema reduced ambiguous behavior.
-
-### 10.5 What could be improved
-- Add automated testing (unit tests for config parsing, generation invariants, BFS correctness).
-- Provide multiple generation algorithms (e.g., Prim’s, Kruskal’s) and compare outputs.
-- Add more display/export options (e.g., image output).
-
-### 10.6 Tools used
-- Python 3
-- `pip` + `build` for packaging and artifact generation
-- Standard library only for runtime
+- Python 3.12, standard library only (no third-party runtime dependencies)
+- `pip` + `python -m build` for packaging
+- `flake8` and `mypy` for linting and type checking
 
 ---
 
-## 11. Resources
+## Resources
 
-### 11.1 References
-- Maze generation algorithms (overview): https://en.wikipedia.org/wiki/Maze_generation_algorithm
-- Depth-First Search: https://en.wikipedia.org/wiki/Depth-first_search
+### References
+
+- Maze generation algorithms: https://en.wikipedia.org/wiki/Maze_generation_algorithm
+- Recursive backtracker (DFS): https://weblog.jamisbuck.org/2010/12/27/maze-generation-recursive-backtracking
 - Breadth-First Search: https://en.wikipedia.org/wiki/Breadth-first_search
-- Python packaging tutorial (pyproject.toml): https://packaging.python.org/en/latest/tutorials/packaging-projects/
+- Python packaging guide: https://packaging.python.org/en/latest/tutorials/packaging-projects/
 - `build` documentation: https://pypa-build.readthedocs.io/
 
-### 11.2 Artificial Intelligence usage
-Artificial Intelligence tools were used in a limited way, **only for review and feedback**, including:
-- proofreading and improving clarity of text explanations,
-- suggesting wording improvements and spotting inconsistencies,
-- highlighting potential edge cases to double-check manually.
+### AI usage
 
-No AI was used to implement the core code, design the algorithms, or make technical decisions for this project.
-
-The core implementation decisions (data representation with wall bitmasks, iterative DFS carving approach, stamp constraint concept, and overall module split) remain the author’s work.
+AI tools were used only for **review and wording feedback** — proofreading explanations, flagging potential edge cases, and suggesting clearer phrasing for documentation. No AI was used to write or design the core algorithm, data structures, or architecture. All technical decisions (bitmask representation, DFS carving, BFS solving, stamp pre-marking, module split) are the authors' own work.

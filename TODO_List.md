@@ -1,15 +1,6 @@
-[] flake8
+[✔️] flake8
 [] mypy
-[] Handle lowercase keys
-[] fix seed
+[✔️] Handle lowercase keys
+[✔️] fix seed
 [] docs string
 [] readme
-[] 
-[] 
-[] 
-[] 
-[] 
-[] 
-[] 
-[] 
-[] 

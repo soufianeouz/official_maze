@@ -26,6 +26,7 @@ def _generate_and_solve(
         entry=cfg["ENTRY"],
         exit_=cfg["EXIT"],
         perfect=cfg["PERFECT"],
+        seed=cfg.get("SEED", None)
     )
     grid = gen.generate()
     path = bfs_solve(grid, cfg["ENTRY"], cfg["EXIT"])
@@ -71,11 +72,15 @@ def _read_key() -> str:
         import tty
         import termios
         fd = sys.stdin.fileno()
+
+        # 1. Save normal terminal
         old = termios.tcgetattr(fd)
         try:
+            # 2. Switch to game mode
             tty.setraw(fd)
             ch = sys.stdin.read(1)
         finally:
+            # 4. Restore normal terminal
             termios.tcsetattr(fd, termios.TCSADRAIN, old)
         return ch.lower()
     except Exception:
@@ -89,7 +94,7 @@ def _read_key() -> str:
 
 def interactive_loop(cfg: ConfigDict) -> None:
     """Run the interactive terminal loop."""
-    wall_color = COLOR_NAMES[0]
+    wall_color = COLOR_NAMES[1]
     show_path = False
 
     try:
@@ -123,6 +128,7 @@ def interactive_loop(cfg: ConfigDict) -> None:
         key = _read_key()
 
         if key == "q":
+            _clear()
             print("\nGoodbye!")
             break
 
